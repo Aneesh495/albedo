@@ -72,8 +72,8 @@ def main():
     test_files = [f for f in test_files if not f.endswith("test_framework.ijs")]
 
     if not test_files:
-        print("No test files found in tests/")
-        sys.exit(0)
+        print("ERROR: no test suites found in tests/.", file=sys.stderr)
+        sys.exit(1)
 
     print("================================================================================")
     print("                     ALBEDO AUTOMATED TEST SUITE RUNNER                         ")
