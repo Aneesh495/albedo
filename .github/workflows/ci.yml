@@ -41,6 +41,19 @@ jobs:
       - name: Automated Verification Suite (35 Suites)
         run: python3 scripts/run_tests.py
 
+      - name: Require the unmixing suite to finish without J diagnostics
+        run: |
+          out="$RUNNER_TEMP/albedo-unmix.stdout"
+          err="$RUNNER_TEMP/albedo-unmix.stderr"
+          jconsole >"$out" 2>"$err" <<'J'
+          load 'tests/test_unmix.ijs'
+          exit 0
+          J
+          cat "$out"
+          cat "$err" >&2
+          test ! -s "$err"
+          grep -Fx '    ALL TESTS PASSED' "$out"
+
       - name: Microbenchmark Performance Audit
         run: python3 scripts/run_benchmarks.py
 
