@@ -18,7 +18,7 @@ proj_perp =: 3 : 0
   NB. S^T * S
   StS =. (|: S) +/ .* S
   NB. Invert or pseudoinvert
-  inv_StS =. pinv_albedo_linalg_ StS
+  inv_StS =. albedo_linalg_pinv StS
   proj =. S +/ .* (inv_StS +/ .* |: S)
   eye - proj
 )

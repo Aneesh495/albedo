@@ -54,6 +54,19 @@ jobs:
           test ! -s "$err"
           grep -Fx '    ALL TESTS PASSED' "$out"
 
+      - name: Require the matched-subspace suite to finish without J diagnostics
+        run: |
+          out="$RUNNER_TEMP/albedo-amsd.stdout"
+          err="$RUNNER_TEMP/albedo-amsd.stderr"
+          jconsole >"$out" 2>"$err" <<'J'
+          load 'tests/test_amsd.ijs'
+          exit 0
+          J
+          cat "$out"
+          cat "$err" >&2
+          test ! -s "$err"
+          grep -Fx 'AMSD tests passed successfully.' "$out"
+
       - name: Microbenchmark Performance Audit
         run: python3 scripts/run_benchmarks.py
 
