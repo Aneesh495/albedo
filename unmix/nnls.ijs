@@ -81,7 +81,7 @@ solve_nnls=: 4 : 0
       x_vec=. new_xP P} (n $ 0.0)
 
       NB. Move indices with x_j == 0 from P to Z
-      zero_in_P=. P { I. x_vec <: 1e_12
+      zero_in_P=. P #~ (P { x_vec) <: 1e_12
       Z=. Z , zero_in_P
       P=. P -. zero_in_P
     end.
