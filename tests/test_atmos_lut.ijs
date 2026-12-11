@@ -3,6 +3,7 @@ NB. Test Suite: data/atmospheric_lut.ijs
 NB. ==============================================================================
 
 load 'tests/test_framework.ijs'
+load 'io/cube.ijs'
 load 'data/atmospheric_lut.ijs'
 
 cocurrent 'base'
