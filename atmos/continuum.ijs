@@ -26,14 +26,14 @@ upper_convex_hull=: 4 : 0
 
   NB. Identify upper convex envelope vertices
   NB. Start with first point
-  hull_indices=. ,: 0
+  hull_indices=. , 0
   curr=. 0
 
   while. curr < (n - 1) do.
     max_slope=. __
     best_next=. n - 1
 
-    for_next. (curr + 1) + i. (n - curr - 1) do.
+    for_next. (curr + 1) + i. ((n - curr) - 1) do.
       dx=. (next { wvl) - (curr { wvl)
       dy=. (next { refl) - (curr { refl)
       slope=. dy % dx
