@@ -80,6 +80,19 @@ jobs:
           test ! -s "$err"
           grep -Fx '    ALL TESTS PASSED' "$out"
 
+      - name: Require the spectral continuum regression suite to finish
+        run: |
+          out="$RUNNER_TEMP/albedo-continuum.stdout"
+          err="$RUNNER_TEMP/albedo-continuum.stderr"
+          jconsole >"$out" 2>"$err" <<'J'
+          load 'tests/test_continuum_regression.ijs'
+          exit 0
+          J
+          cat "$out"
+          cat "$err" >&2
+          test ! -s "$err"
+          grep -Fx '    ALL TESTS PASSED' "$out"
+
       - name: Microbenchmark Performance Audit
         run: python3 scripts/run_benchmarks.py
 
