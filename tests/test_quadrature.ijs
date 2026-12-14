@@ -29,12 +29,20 @@ IntSimp=: 0.5 albedo_quadrature_simpson_13 Y_simp
 
 NB. Test 4: Gauss-Legendre 3-point rule on polynomial y = 3 x^2 from 0 to 2: int = [x^3]_0^2 = 8.0
 poly_quad=: 3 : '3.0 * *: y'
-IntGauss3=: (0.0 2.0) albedo_quadrature_gauss3_integrate poly_quad
+IntGauss3=: (poly_quad albedo_quadrature_gauss3_integrate) 0.0 2.0
 'Gauss 3-point integral of 3x^2 on [0, 2] is 8.0' assert_near IntGauss3; 8.0; 1e_6
 
 NB. Test 5: Gauss-Legendre 5-point rule on polynomial degree 4: y = 5 x^4 on [0, 1]: int = 1.0
 poly_deg4=: 3 : '5.0 * y ^ 4'
-IntGauss5=: (0.0 1.0) albedo_quadrature_gauss5_integrate poly_deg4
+IntGauss5=: (poly_deg4 albedo_quadrature_gauss5_integrate) 0.0 1.0
 'Gauss 5-point integral of 5x^4 on [0, 1] is 1.0' assert_near IntGauss5; 1.0; 1e_6
+
+NB. Exercise orientation and ensure integration does not assume vectorized input.
+poly_nonscalar_guard=: 3 : 0
+  assert. 0 = # $ y
+  y ^ 2
+)
+'Reversed bounds negate the Gaussian integral' assert_near (((poly_nonscalar_guard albedo_quadrature_gauss3_integrate) 3 1); (_26 % 3); 1e_6)
+'Equal bounds give zero' assert_near (((poly_nonscalar_guard albedo_quadrature_gauss5_integrate) 2 2); 0; 1e_6)
 
 suite_end ''

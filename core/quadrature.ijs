@@ -58,11 +58,11 @@ NB. Exact for polynomials up to degree (2n - 1)
 NB. ------------------------------------------------------------------------------
 
 NB. 3-point Gauss-Legendre roots and weights on [-1, 1]
+NB. Usage: (integrand gauss3_integrate) lower upper
 NB. Roots: 0, +- sqrt(3/5) ~ 0.7745966692
 NB. Weights: 8/9, 5/9, 5/9
-gauss3_integrate=: 4 : 0
-  'a b'=. x
-  func=. y
+gauss3_integrate=: 1 : 0
+  'a b'=. y
   roots=. 0.0 , (%: 0.6) , (- %: 0.6)
   weights=. (8.0 % 9.0) , (5.0 % 9.0) , (5.0 % 9.0)
 
@@ -71,15 +71,14 @@ gauss3_integrate=: 4 : 0
   mid=. 0.5 * (a + b)
   x_pts=. (half_len * roots) + mid
 
-  NB. Evaluate function at x_pts (monadic verb)
-  f_vals=. func x_pts
+  NB. Apply the supplied verb to each node separately.
+  f_vals=. u"0 x_pts
   half_len * +/ weights * f_vals
 )
 
 NB. 5-point Gauss-Legendre roots and weights on [-1, 1]
-gauss5_integrate=: 4 : 0
-  'a b'=. x
-  func=. y
+gauss5_integrate=: 1 : 0
+  'a b'=. y
   r1=. 0.0
   r2=. %: (5.0 - (2.0 * %: 10.0 % 7.0)) % 9.0
   r3=. %: (5.0 + (2.0 * %: 10.0 % 7.0)) % 9.0
@@ -94,7 +93,7 @@ gauss5_integrate=: 4 : 0
   mid=. 0.5 * (a + b)
   x_pts=. (half_len * roots) + mid
 
-  f_vals=. func x_pts
+  f_vals=. u"0 x_pts
   half_len * +/ weights * f_vals
 )
 
