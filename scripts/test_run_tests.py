@@ -39,6 +39,17 @@ class RunnerDiagnostics(unittest.TestCase):
         result = self.run_fixture('print("ASSERTION FAILED")\n')
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
 
+    def test_runner_uses_process_working_directory_without_j_chdir(self):
+        result = self.run_fixture(
+            'from pathlib import Path\n'
+            'import sys\n'
+            'assert Path("tests/test_one.ijs").is_file()\n'
+            'script = sys.stdin.read()\n'
+            'assert "load " in script\n'
+            'assert "1!:44" not in script, script\n'
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_benign_runtime_message_does_not_fail_suite(self):
         result = self.run_fixture(
             'import sys\nprint("interpreter notice", file=sys.stderr)\nprint("ALL TESTS PASSED")\n'
