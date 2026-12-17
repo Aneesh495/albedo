@@ -29,16 +29,10 @@ def find_jconsole():
     return None
 
 def run_suite(jconsole_bin, test_file, project_root):
-    # Execute test by feeding:
-    # 1. cd to project_root
-    # 2. load test_framework
-    # 3. load test_file
-    # 4. exit 0
-    cmd_input = f"""
-1!:44 < '{project_root}'
-load '{test_file}'
-exit 0
-"""
+    # Popen already sets the repository directory. Load the suite by its
+    # relative path so characters in the parent checkout path are not quoted.
+    suite = os.path.relpath(test_file, project_root).replace("'", "''")
+    cmd_input = f"load '{suite}'\nexit 0\n"
     start_time = time.time()
     try:
         proc = subprocess.Popen(
@@ -99,6 +93,9 @@ def main():
         if "|error" in stdout or "|value error" in stdout or "|syntax error" in stdout or "[FAIL]" in stdout:
             has_error = True
         if "FAILED" in stdout:
+            has_error = True
+        # The console can emit an error block and still return zero on exit.
+        if any(line.lstrip().startswith("|") for line in stderr.splitlines()):
             has_error = True
 
         if not has_error:

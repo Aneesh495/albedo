@@ -38,6 +38,9 @@ jobs:
       - name: Typography and Style Validation
         run: python3 scripts/verify_no_em_dash.py
 
+      - name: Test the verification runner
+        run: python3 scripts/test_run_tests.py
+
       - name: Automated Verification Suite (35 Suites)
         run: python3 scripts/run_tests.py
 
