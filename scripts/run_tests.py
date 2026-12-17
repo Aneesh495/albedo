@@ -100,6 +100,9 @@ def main():
             has_error = True
         if "FAILED" in stdout:
             has_error = True
+        # The console can emit an error block and still return zero on exit.
+        if any(line.lstrip().startswith("|") for line in stderr.splitlines()):
+            has_error = True
 
         if not has_error:
             print(f"[\033[92mPASS\033[0m] ({elapsed:.3f}s)")
