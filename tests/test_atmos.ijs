@@ -41,12 +41,13 @@ RawDN=: 2 4 4 $ 1000
 Gains=: 0.05 0.08
 Offsets=: _1.0 _2.0
 RadCube=: (Gains; Offsets) albedo_radiance_dn_to_radiance RawDN
-'Radiance band 0 value is 49.0' assert_near (((< 0 0) { RadCube) 0); 49.0; 1e_5
-'Radiance band 1 value is 78.0' assert_near (((< 1 0) { RadCube) 0); 78.0; 1e_5
+'Radiance band 0 value is 49.0' assert_near ((< 0 0 0) { RadCube); 49.0; 1e_5
+'Radiance band 1 value is 78.0' assert_near ((< 1 0 0) { RadCube); 78.0; 1e_5
 
 NB. Convert to TOA Reflectance
 Wvls=: 550.0 850.0
-ToaCube=: (Wvls; 80; 30.0) albedo_radiance_radiance_to_toa_reflectance RadCube
+NB. Use daytime radiances below the saturation clamp for this TOA check.
+ToaCube=: (Wvls; 80; 30.0) albedo_radiance_radiance_to_toa_reflectance (RadCube % 1000.0)
 'TOA cube shape is 2 4 4' assert_shape ToaCube; 2 4 4
 'TOA values within valid range [0, 1]' assert_true (*./ (*./ , ToaCube >: 0.0) *. (*./ , ToaCube <: 1.0))
 
@@ -82,5 +83,9 @@ CR=: W_scan albedo_continuum_remove_continuum Refl_trough
 'Max absorption depth near 0.5' assert_near max_d; 0.5; 0.05
 'Absorption area > 0' assert_true (area > 0.0)
 'FWHD > 0' assert_true (fwhd > 0.0)
+
+NB. A symmetric depth of 0.5 over unequal spacings 10 and 20 has area 7.5.
+'exact_center exact_depth exact_area exact_width'=: (100 130) albedo_continuum_characterize_absorption (100 110 130; 1.0 0.5 1.0)
+'Trapezoid area uses each unequal wavelength spacing' assert_near exact_area; 7.5; 1e_8
 
 suite_end ''
