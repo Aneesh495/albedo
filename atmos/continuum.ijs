@@ -101,7 +101,7 @@ characterize_absorption=: 4 : 0
   center_wvl=. min_idx { sub_wvl
 
   NB. Band area: trapezoidal integration of (1 - cr) d(lambda)
-  dw=. 1 }. sub_wvl - (_1 }. sub_wvl)
+  dw=. (1 }. sub_wvl) - (_1 }. sub_wvl)
   avg_depth=. -: (1 }. depths) + (_1 }. depths)
   band_area=. +/ avg_depth * dw
 
