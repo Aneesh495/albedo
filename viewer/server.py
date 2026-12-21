@@ -11,8 +11,12 @@ import http.server
 import socketserver
 import json
 import subprocess
+import math
+import shutil
 
 PORT = 8080
+PIPELINE_TIMEOUT = 10
+COMPLETION_PREFIX = "PIPELINE_COMPLETE_RMSE:"
 VIEWER_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(VIEWER_DIR)
 
@@ -37,11 +41,12 @@ class AlbedoRequestHandler(http.server.SimpleHTTPRequestHandler):
         elif self.path == "/api/run_pipeline":
             # Invoke J pipeline
             jconsole = os.path.join(PROJECT_ROOT, "bin", "jconsole")
-            if not os.path.exists(jconsole):
-                jconsole = "/Users/aneeshkrishna/.local/bin/jconsole"
+            if not os.path.isfile(jconsole):
+                jconsole = shutil.which("jconsole")
+            if not jconsole:
+                return self._json(503, {"success": False, "error": "J console is not installed"})
             
-            cmd = f"""
-1!:44 < '{PROJECT_ROOT}'
+            cmd = """
 load 'pipeline/pipeline_unmix.ijs'
 'RadCube ReflNoisy A_gt M_true Wvls Plume'=: albedo_sim_generate_scene (8; 8; 30.0)
 'BoaCube M_est Abundances dim_k rmse'=: (Wvls; 120; 35.0) albedo_pipeline_unmix_run_unmixing_pipeline RadCube
@@ -49,20 +54,39 @@ echo 'PIPELINE_COMPLETE_RMSE:', (": rmse)
 exit 0
 """
             try:
-                proc = subprocess.Popen([jconsole], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=PROJECT_ROOT)
-                stdout, stderr = proc.communicate(input=cmd, timeout=10)
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                res = {"success": True, "output": stdout, "error": stderr}
-                self.wfile.write(json.dumps(res).encode("utf-8"))
-            except Exception as e:
-                self.send_response(500)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+                proc = subprocess.run(
+                    [jconsole], input=cmd, capture_output=True, text=True,
+                    timeout=PIPELINE_TIMEOUT, cwd=PROJECT_ROOT,
+                )
+            except subprocess.TimeoutExpired:
+                return self._json(504, {"success": False, "error": "J pipeline timed out"})
+            except OSError:
+                return self._json(503, {"success": False, "error": "Could not start J console"})
+
+            lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+            completed = False
+            if lines and lines[-1].startswith(COMPLETION_PREFIX):
+                value = lines[-1][len(COMPLETION_PREFIX):].strip().replace("_", "-")
+                try:
+                    rmse = float(value)
+                    completed = math.isfinite(rmse) and rmse >= 0
+                except ValueError:
+                    pass
+            if proc.returncode or proc.stderr.strip() or not completed:
+                return self._json(502, {"success": False, "error": "J pipeline did not complete",
+                                        "output": proc.stdout, "diagnostics": proc.stderr})
+            return self._json(200, {"success": True, "output": proc.stdout, "error": proc.stderr})
         else:
             super().do_GET()
+
+    def _json(self, status, payload):
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
 
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
