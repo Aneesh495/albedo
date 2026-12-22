@@ -26,7 +26,7 @@ class PipelineEndpointTests(unittest.TestCase):
         self.addCleanup(self.httpd.shutdown)
 
     def request(self, source):
-        self.console.write_text(f"#!{sys.executable}\nimport sys\nsys.stdin.read()\n{source}\n")
+        self.console.write_text(f"#!{sys.executable}\nimport sys\ncommand = sys.stdin.read()\n{source}\n")
         self.console.chmod(0o755)
         try:
             response = urlopen(f"http://127.0.0.1:{self.httpd.server_port}/api/run_pipeline", timeout=3)
@@ -34,6 +34,15 @@ class PipelineEndpointTests(unittest.TestCase):
             response = error
         with response:
             return response.status, json.load(response)
+
+    def test_pipeline_script_loads_scene_before_generation(self):
+        status, data = self.request(
+            "load = command.index(\"load 'sim/synthetic_scene.ijs'\")\n"
+            "generate = command.index('albedo_sim_generate_scene')\n"
+            "assert load < generate\n"
+            "print('PIPELINE_COMPLETE_RMSE: 0.25')")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["success"])
 
     def test_success_with_completion_line(self):
         status, data = self.request("print('PIPELINE_COMPLETE_RMSE: 0.25')")

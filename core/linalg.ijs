@@ -180,17 +180,26 @@ eigen_sym=: 3 : 0
           c=. 1.0 % %: 1.0 + *: t
           s=. t * c
 
-          NB. Givens rotation matrix G
-          G=. eye n
-          G=. c (< p, p)} G
-          G=. c (< q, q)} G
-          G=. (- s) (< p, q)} G
-          G=. s (< q, p)} G
-          A=. (tr G) matmul A matmul G
-          V=. V matmul G
+          NB. Apply G on the right and its transpose on the left, touching just
+          NB. the selected rows and columns instead of multiplying dense matrices.
+          col_p=. p {"1 A
+          col_q=. q {"1 A
+          A=. ((c * col_p) + s * col_q) (< a:; p)} A
+          A=. ((c * col_q) - s * col_p) (< a:; q)} A
+          row_p=. p { A
+          row_q=. q { A
+          A=. ((c * row_p) + s * row_q) p} A
+          A=. ((c * row_q) - s * row_p) q} A
+
+          col_p=. p {"1 V
+          col_q=. q {"1 V
+          V=. ((c * col_p) + s * col_q) (< a:; p)} V
+          V=. ((c * col_q) - s * col_p) (< a:; q)} V
+          max_off=. max_off >. | apq
         end.
       end.
     end.
+    if. max_off <: tol do. break. end.
   end.
 
   evals=. diag_vec A

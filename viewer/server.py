@@ -48,6 +48,7 @@ class AlbedoRequestHandler(http.server.SimpleHTTPRequestHandler):
             
             cmd = """
 load 'pipeline/pipeline_unmix.ijs'
+load 'sim/synthetic_scene.ijs'
 'RadCube ReflNoisy A_gt M_true Wvls Plume'=: albedo_sim_generate_scene (8; 8; 30.0)
 'BoaCube M_est Abundances dim_k rmse'=: (Wvls; 120; 35.0) albedo_pipeline_unmix_run_unmixing_pipeline RadCube
 echo 'PIPELINE_COMPLETE_RMSE:', (": rmse)
