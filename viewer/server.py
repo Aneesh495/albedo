@@ -17,6 +17,7 @@ import shutil
 PORT = 8080
 PIPELINE_TIMEOUT = 10
 COMPLETION_PREFIX = "PIPELINE_COMPLETE_RMSE:"
+SUPPORT_PREFIX = "PIPELINE_SAMPLE_SUPPORT:"
 VIEWER_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(VIEWER_DIR)
 
@@ -51,6 +52,7 @@ load 'pipeline/pipeline_unmix.ijs'
 load 'sim/synthetic_scene.ijs'
 'RadCube ReflNoisy A_gt M_true Wvls Plume'=: albedo_sim_generate_scene (8; 8; 30.0)
 'BoaCube M_est Abundances dim_k rmse'=: (Wvls; 120; 35.0) albedo_pipeline_unmix_run_unmixing_pipeline RadCube
+echo 'PIPELINE_SAMPLE_SUPPORT:', (": dim_k), ' ', (": */ }. $ RadCube), ' ', (": {. $ RadCube)
 echo 'PIPELINE_COMPLETE_RMSE:', (": rmse)
 exit 0
 """
@@ -73,10 +75,26 @@ exit 0
                     completed = math.isfinite(rmse) and rmse >= 0
                 except ValueError:
                     pass
+            markers = [line[len(SUPPORT_PREFIX):].split() for line in lines if line.startswith(SUPPORT_PREFIX)]
+            sample_support = None
+            if markers:
+                try:
+                    if len(markers) != 1:
+                        raise ValueError("multiple support markers")
+                    rank, pixels, bands = map(int, markers[0])
+                    ceiling = min(pixels, bands)
+                    if not 1 <= rank <= ceiling:
+                        raise ValueError("invalid rank support")
+                    sample_support = {"estimated_rank":rank,"pixels":pixels,"bands":bands,
+                                      "rank_ceiling":ceiling,"saturated":rank==ceiling,
+                                      "bands_exceed_pixels":bands>pixels}
+                except ValueError:
+                    completed = False
             if proc.returncode or proc.stderr.strip() or not completed:
                 return self._json(502, {"success": False, "error": "J pipeline did not complete",
                                         "output": proc.stdout, "diagnostics": proc.stderr})
-            return self._json(200, {"success": True, "output": proc.stdout, "error": proc.stderr})
+            return self._json(200, {"success": True, "output": proc.stdout, "error": proc.stderr,
+                                    "sample_support": sample_support})
         else:
             super().do_GET()
 
