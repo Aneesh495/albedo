@@ -71,6 +71,22 @@ Abundances=: M_true albedo_fcls_unmix_cube CubeSynthetic
 Rmse=: (M_true; Abundances) albedo_fcls_unmix_rmse CubeSynthetic
 'Unmixing RMSE is near zero for noiseless data' assert_near Rmse; 0.0; 1e_4
 
+NB. Exact duplicate and nearly dependent signatures: reconstruction and
+NB. constraints are the invariant, not an arbitrary allocation across duplicates.
+M_duplicate=: 5 3 $ 1 1 0  0 0 1  1 1 0  0 0 1  0.5 0.5 0.5
+M_near=: 5 3 $ 1 1 0  0 1e_7 1  1 1 0  0 0 1  0.5 0.5 0.5
+weights_test=: 3 3 $ 0.2 0.0 0.5  0.3 0.5 0.0  0.5 0.5 0.5
+X_duplicate=: M_duplicate albedo_linalg_matmul weights_test
+X_near=: M_near albedo_linalg_matmul weights_test
+A_duplicate=: M_duplicate albedo_fcls_unmix_cube 5 1 3 $ ,X_duplicate
+A_near=: M_near albedo_fcls_unmix_cube 5 1 3 $ ,X_near
+'Duplicate signatures preserve sum-to-one' assert_near (+/ A_duplicate);(1 3 $ 1.0);1e_8
+'Near-dependent signatures preserve sum-to-one' assert_near (+/ A_near);(1 3 $ 1.0);1e_8
+'Duplicate signatures preserve nonnegativity' assert_true (*./ ,A_duplicate >: 0.0)
+'Near-dependent signatures preserve nonnegativity' assert_true (*./ ,A_near >: 0.0)
+'Duplicate reconstruction agrees with known mixtures' assert_true (1e_7 > albedo_linalg_norm2 ,X_duplicate - M_duplicate albedo_linalg_matmul 3 3 $ ,A_duplicate)
+'Near-dependent reconstruction agrees with known mixtures' assert_true (1e_6 > albedo_linalg_norm2 ,X_near - M_near albedo_linalg_matmul 3 3 $ ,A_near)
+
 NB. Test 7: SUNSAL Sparse Unmixing
 s_sunsal=: (0.01; M_true) albedo_sunsal_solve_sunsal (0 {"1 X_scene)
 'SUNSAL satisfies non-negativity' assert_true (*./ s_sunsal >: 0.0)

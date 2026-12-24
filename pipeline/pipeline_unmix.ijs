@@ -29,7 +29,7 @@ run_unmixing_pipeline=: 4 : 0
   'boa_cube Lp'=. (wvl; doy; sza_deg) albedo_dos_dos1_correction rad_cube
 
   smoutput '[Albedo Pipeline] Step 2: HySime Subspace Dimension Estimation...'
-  X_mat=. (B, N) $ boa_cube
+  X_mat=. (B, N) $ , boa_cube
   'dim_k costs U_hy'=. albedo_hysime_hysime_subspace_dim X_mat
   smoutput '[Albedo Pipeline]   Identified Intrinsic Dimension k = ', (": dim_k)
 

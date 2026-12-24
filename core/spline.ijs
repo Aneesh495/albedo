@@ -28,9 +28,10 @@ fit_natural_spline=: 3 : 0
 
   NB. Tridiagonal system of size (n - 2) x (n - 2) for interior M_1 .. M_{n-2}
   m_size=. n - 2
-  diag_main=. 2.0 * (m_size {. h) + (1 }. m_size {. (1 }. h))
-  diag_sub=. 1 }. m_size {. h
-  diag_sup=. _1 }. m_size {. h
+  diag_main=. 2.0 * (_1 }. h) + (1 }. h)
+  diag_sub=. 1 }. _1 }. h
+  NB. Pad the superdiagonal at the final row, including the one-row case.
+  diag_sup=. diag_sub , 0.0
 
   NB. Right-hand side vector d_i = 6 * ((y_{i+1} - y_i)/h_i - (y_i - y_{i-1})/h_{i-1})
   dy=. (1 }. y) - (_1 }. y)
@@ -53,7 +54,6 @@ fit_natural_spline=: 3 : 0
     di=. i { rhs
 
     denom=. bi - (ai * (<: i) { c_prime)
-    denom=. denom + 1e_12 * denom = 0.0
     c_prime=. (ci % denom) (<i)} c_prime
     d_prime=. ((di - ai * (<: i) { d_prime) % denom) (<i)} d_prime
   end.

@@ -62,7 +62,7 @@ ClayIdx=: albedo_indices_minerals_calc_clay_index CubeScene
 'Clay index on soil is higher than on vegetation' assert_true ((((< 2 2) { ClayIdx)) > (((< 0 0) { ClayIdx)))
 
 NB. Test 3: Supervised SAM Classifier
-Library_M=: |: Veg_spec ,: Water_spec ,: Soil_spec
+Library_M=: Veg_spec ,. Water_spec ,. Soil_spec
 'Labels MinAngles'=: (Library_M; 0.5) albedo_sam_classifier_classify_cube Scene_3d
 'Classification map shape is 4 4' assert_shape Labels; 4 4
 'Top-left pixel classified as 0 (vegetation)' assert_equal (((< 0 0) { Labels)); 0
@@ -70,11 +70,12 @@ Library_M=: |: Veg_spec ,: Water_spec ,: Soil_spec
 'Bottom pixel classified as 2 (soil)' assert_equal (((< 2 2) { Labels)); 2
 
 NB. Test rejection threshold on distant outlier
-'LabelsRej MinAngRej'=: (Library_M; 0.001) albedo_sam_classifier_classify_cube Scene_3d
+OutlierScene=: 224 1 1 $ i. 224
+'LabelsRej MinAngRej'=: (Library_M; 0.001) albedo_sam_classifier_classify_cube OutlierScene
 'Stringent rejection threshold rejects pixels as _1' assert_true (+/ , LabelsRej = _1)
 
 NB. Test 4: Vectorized K-Means Clustering
-X_data=: (224, 16) $ Scene_3d
+X_data=: (224, 16) $ , Scene_3d
 'K_labels Centroids'=: (3; 20) albedo_kmeans_fit_kmeans X_data
 'K-Means labels count is 16' assert_equal (# K_labels); 16
 'Centroids shape is 224 3' assert_shape Centroids; 224 3

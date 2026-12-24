@@ -15,20 +15,20 @@ NB. Returns boxed: (X_whitened ; mean_vec ; whitening_mat)
 whiten =: 3 : 0
   x =. y
   'n p' =. $ x
-  mu =. (mean_vector_albedo_stats_ x)
+  mu =. (+/ x) % n
   NB. Center
   xc =. x -"1 mu
   NB. Covariance
   cov =. ((|: xc) +/ .* xc) % (<: n)
   NB. Eigen-decomposition via SVD of xc: xc = U S V^T
   NB. cov = V (S^2 / (n-1)) V^T
-  'u s vt' =. thin_svd_albedo_linalg_ xc
+  's u v' =. albedo_linalg_thin_svd xc
   NB. Singular values of covariance: lambda = (s^2) / (n-1)
   lambdas =. (*: s) % (<: n)
   NB. Keep non-zero components
   inv_sqrt_d =. % %: lambdas + 1e_8
   NB. Whitening matrix: W_white = V * diag(inv_sqrt_d)
-  w_white =. (|: vt) * inv_sqrt_d
+  w_white =. v *"1 inv_sqrt_d
   x_white =. xc +/ .* w_white
   x_white ; mu ; w_white
 )
@@ -104,7 +104,7 @@ fastica =: 4 : 0
   k =. k <. p
 
   NB. Demixing matrix W_demix (k x p)
-  w_accum =. 0 p $ 0.0
+  w_accum =. (0,p) $ 0.0
 
   for_comp. i. k do.
     NB. Deterministic seed or basis vector for initialization

@@ -19,13 +19,13 @@ B_count=: 20
 N_pixels=: 100
 
 NB. 3 random endmembers (B x 3)
-E_true=: ? B_count, 3 $ 100
+E_true=: ? (B_count, 3) $ 100
 NB. 3 abundance fractions (3 x N) summing to 1
-A_raw=: ? 3, N_pixels $ 100
-A_true=: A_raw % (+/ "1 A_raw)
+A_raw=: 1 + ? (3, N_pixels) $ 100
+A_true=: A_raw %"1 (+/ A_raw)
 NB. Linear mixture X = E A + small noise
 X_clean=: E_true albedo_linalg_matmul A_true
-X_noisy=: X_clean + (0.01 * ? B_count, N_pixels $ 10)
+X_noisy=: X_clean + (0.01 * ? (B_count, N_pixels) $ 10)
 
 NB. Test 1: PCA Model Training & Variance
 PcaModel=: albedo_pca_train_pca X_noisy
@@ -36,13 +36,13 @@ CumVar=: 4 {:: PcaModel
 
 NB. Test 2: PCA Projection and Reconstruction
 NB. Project to k=3 components
-Y3=: (3; PcaModel) albedo_pca_project_pca X_noisy
-'Y3 shape is 3 100' assert_shape Y3; 3 N_pixels
-X_rec3=: (3; PcaModel) albedo_pca_reconstruct_pca Y3
-'Reconstructed shape is 20 100' assert_shape X_rec3; B_count N_pixels
+Y3=: (3; <PcaModel) albedo_pca_project_pca X_noisy
+'Y3 shape is 3 100' assert_shape Y3; (3,N_pixels)
+X_rec3=: (3; <PcaModel) albedo_pca_reconstruct_pca Y3
+'Reconstructed shape is 20 100' assert_shape X_rec3; (B_count,N_pixels)
 
 Mse3=: X_noisy albedo_pca_reconstruction_mse X_rec3
-Mse1=: X_noisy albedo_pca_reconstruction_mse ((1; PcaModel) albedo_pca_reconstruct_pca ((1; PcaModel) albedo_pca_project_pca X_noisy))
+Mse1=: X_noisy albedo_pca_reconstruction_mse ((1; <PcaModel) albedo_pca_reconstruct_pca ((1; <PcaModel) albedo_pca_project_pca X_noisy))
 'MSE with 3 components is smaller than with 1 component' assert_true (Mse3 < Mse1)
 
 NB. Test 3: MNF Transform on 3D Cube
@@ -53,8 +53,8 @@ MnfModel=: albedo_mnf_train_mnf CubeSynthetic
 'MNF SNR eigenvalues are descending' assert_true (>: / snr_evals)
 
 NB. Forward MNF project
-Y_mnf=: (3; MnfModel) albedo_mnf_project_mnf X_noisy
-'MNF Y shape is 3 100' assert_shape Y_mnf; 3 N_pixels
+Y_mnf=: (3; <MnfModel) albedo_mnf_project_mnf X_noisy
+'MNF Y shape is 3 100' assert_shape Y_mnf; (3,N_pixels)
 
 NB. Test 4: HySime Subspace Dimension Estimation
 'dim_k costs U_hy'=: albedo_hysime_hysime_subspace_dim X_noisy

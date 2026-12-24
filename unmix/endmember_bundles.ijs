@@ -38,7 +38,7 @@ extract_bundles=: 4 : 0
       c1=. W <. c0 + tile_w
 
       sub_cube=. (<a:; (r0 + i. r1 - r0); (c0 + i. c1 - c0)) { cube
-      sub_mat=. (B, (r1 - r0) * (c1 - c0)) $ sub_cube
+      sub_mat=. (B, (r1 - r0) * (c1 - c0)) $ , sub_cube
 
       if. ((r1 - r0) * (c1 - c0)) >: p_tile do.
         'M_sub sub_idx'=. p_tile albedo_vca_extract_vca sub_mat
@@ -62,17 +62,14 @@ solve_elmm=: 4 : 0
   y_pixel=. y
   'B p'=. $ M
 
-  NB. Step 1: Standard FCLS abundance estimation
-  s_init=. M albedo_fcls_solve_fcls y_pixel
-
-  NB. Step 2: Estimate scaling factor psi = (y . M s) / ||M s||^2
-  recon_init=. M albedo_linalg_matmul s_init
-  norm_recon_sq=. (+/ *: recon_init) >. 1e_12
-  psi=. (+/ y_pixel * recon_init) % norm_recon_sq
-  psi=. 0.2 >. 3.0 <. psi
-
-  NB. Step 3: Refined abundance vector s_elmm = s_init
-  s_init; psi
+  NB. Nonnegative coefficients combine shading and abundances: z = psi * s.
+  z=. M albedo_nnls_solve_nnls y_pixel
+  psi=. +/ z
+  if. psi > 1e_12 do.
+    (z % psi); psi
+  else.
+    (p $ % p); 0.0
+  end.
 )
 
 NB. Batch ELMM on 3D cube (B x H x W)

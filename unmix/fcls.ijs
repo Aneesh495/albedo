@@ -56,16 +56,12 @@ unmix_cube=: 4 : 0
   'BM p'=. $ M
   assert. B = BM [ 'Spectral band count mismatch between cube and endmembers'
 
-  abundances=. (p, H, W) $ 0.0
-
-  for_h. i. H do.
-    for_w. i. W do.
-      pixel=. (<a:; h; w) { cube
-      s_pixel=. M solve_fcls pixel
-      abundances=. s_pixel (<a:; h; w)} abundances
-    end.
-  end.
-  abundances
+  delta=. 1e2
+  M_aug=. M , p $ delta
+  Y_aug=. ((B,H*W) $ ,cube) , (1,H*W) $ delta
+  raw=. M_aug albedo_nnls_batch_nnls Y_aug
+  denom=. (+/ raw) >. 1e_12
+  (p,H,W) $ ,raw %"1 denom
 )
 
 NB. Compute Reconstruction Root Mean Square Error (RMSE) of unmixing
