@@ -40,7 +40,7 @@ tensor_svt_mode0=: 4 : 0
   dims=. $ T
   T0=. 0 albedo_tensor_tensor_unfold T
   T0_thresh=. tau matrix_svt T0
-  (0; dims) albedo_tensor_fold T0_thresh
+  (0; dims) albedo_tensor_tensor_fold T0_thresh
 )
 
 NB. Fit Robust Tensor PCA on 3D tensor X of shape (B, H, W)
@@ -61,17 +61,17 @@ fit_rtpca=: 4 : 0
 
   for_iter. i. max_iter do.
     NB. Step 1: Update Low-Rank tensor L = D_{1/mu}(X - S + (1/mu) Y)
-    arg_L=. X - S + (Y % mu_admm)
+    arg_L=. (X - S) + (Y % mu_admm)
     tau_L=. 1.0 % mu_admm
     L_new=. tau_L tensor_svt_mode0 arg_L
 
     NB. Step 2: Update Sparse tensor S = S_{lambda/mu}(X - L + (1/mu) Y)
-    arg_S=. X - L_new + (Y % mu_admm)
+    arg_S=. (X - L_new) + (Y % mu_admm)
     tau_S=. lambda_s % mu_admm
     S_new=. tau_S soft_thresh arg_S
 
     NB. Step 3: Update Lagrange multiplier Y = Y + mu * (X - L - S)
-    residual=. X - L_new - S_new
+    residual=. X - (L_new + S_new)
     Y=. Y + (mu_admm * residual)
 
     NB. Check convergence: ||X - L - S||_F / ||X||_F < tol

@@ -130,42 +130,39 @@ savitzky_golay_coeffs=: 3 : 0
   half_w=. <. window_size % 2
   z=. (- half_w) + i. window_size
 
-  NB. Vandermonde matrix J of shape (window_size, poly_order + 1): J_ij = z_i^j
-  J=. z */ ^ (i. poly_order + 1)
-
-  NB. Gram matrix J^T J
-  JtJ=. (albedo_linalg_tr J) albedo_linalg_matmul J
-  inv_JtJ=. %. JtJ
-
-  NB. Filter matrix C = (J^T J)^(-1) J^T
-  C=. inv_JtJ albedo_linalg_matmul (albedo_linalg_tr J)
-
-  NB. Select row corresponding to deriv_order, scaled by factorial(deriv_order)
-  fact=. ! deriv_order
-  fact * (deriv_order { C)
+  (z; poly_order; deriv_order) sg_local_coeffs ''
 )
 
-NB. Apply Savitzky-Golay filter to a 1D spectral curve
-NB. Reflects boundaries to prevent edge distortion.
-NB. Dyadic: (window_size; poly_order; deriv_order) sg_filter spectral_curve
+NB. Fit a local polynomial in offsets relative to the evaluation sample.
+sg_local_coeffs=: 4 : 0
+  'z poly_order deriv_order'=. x
+  J=. z ^/ i. poly_order + 1
+  C=. %. J
+  (! deriv_order) * deriv_order { C
+)
+
+NB. Apply Savitzky-Golay with shifted, full-size polynomial windows at boundaries.
+NB. This preserves polynomials of order <= poly_order at the endpoints too.
 sg_filter=: 4 : 0
   'window_size poly_order deriv_order'=. x
   curve=. y
   n=. # curve
+  assert. 1 = 2 | window_size
+  assert. window_size > poly_order
+  assert. (0 <: deriv_order) *. deriv_order <: poly_order
+  assert. window_size <: n
   half_w=. <. window_size % 2
   coeffs=. savitzky_golay_coeffs (window_size; poly_order; deriv_order)
-
-  NB. Pad curve with symmetric boundary reflection
-  left_pad=. |. (1 + i. half_w) { curve
-  right_pad=. |. (_2 - i. half_w) { curve
-  padded=. left_pad , curve , right_pad
-
-  NB. Convolution: compute dot product of window with coefficients
   res=. n $ 0.0
   for_i. i. n do.
-    sub=. (i + i. window_size) { padded
-    val=. +/ sub * coeffs
-    res=. val (<i)} res
+    start=. 0 >. (n - window_size) <. i - half_w
+    offsets=. (start - i) + i. window_size
+    c=. coeffs
+    if. start ~: i - half_w do.
+      c=. (offsets; poly_order; deriv_order) sg_local_coeffs ''
+    end.
+    sub=. (start + i. window_size) { curve
+    res=. (+/ sub * c) (<i)} res
   end.
   res
 )

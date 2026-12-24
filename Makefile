@@ -10,6 +10,7 @@ all: check test bench
 
 test:
 	@echo "==> Running full ALBEDO test suite (35 suites)..."
+	@$(PYTHON) -m unittest discover -s scripts -p test_run_tests.py
 	@$(PYTHON) scripts/run_tests.py
 
 check:

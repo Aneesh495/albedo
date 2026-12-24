@@ -21,13 +21,22 @@ solve_nnls=: 4 : 0
   b=. y
   'm n'=. $ A
 
+  At=. albedo_linalg_tr A
+  AtA=. At albedo_linalg_matmul A
+  Atb=. At albedo_linalg_matmul b
+  (A;AtA;Atb) solve_nnls_prepared b
+)
+
+NB. Shared fixed matrix products. A passive set retains the existing SVD path.
+solve_nnls_prepared=: 4 : 0
+  'A AtA Atb'=. x
+  b=. y
+  'm n'=. $ A
+
   NB. Passive set P (indices of positive variables) and Active set Z (indices of zero variables)
   P=. 0 $ 0
   Z=. i. n
   x_vec=. n $ 0.0
-
-  AtA=. (albedo_linalg_tr A) albedo_linalg_matmul A
-  Atb=. (albedo_linalg_tr A) albedo_linalg_matmul b
 
   NB. Gradient vector w = At (b - A x)
   w=. Atb - (AtA albedo_linalg_matmul x_vec)
@@ -53,8 +62,17 @@ solve_nnls=: 4 : 0
     NB. Inner loop: unconstrained least squares on passive set P
     while. 1 do.
       AP=. P {"1 A
-      AP_pinv=. albedo_linalg_pinv_svd AP
-      zP=. AP_pinv albedo_linalg_matmul b
+      NB. Direct least-squares for the passive set, with SVD fallback.
+      try.
+        zP=. b %. AP
+        NB. Guard the normal-equation residual against nonfinite/unstable solves.
+        gradP=. (albedo_linalg_tr AP) albedo_linalg_matmul b - AP albedo_linalg_matmul zP
+        grad_limit=. 1e_8 * 1.0 >. >./ | P { Atb
+        assert. (*./ (| zP) < _) *. ((>./ | gradP) <: grad_limit)
+      catch.
+        AP_pinv=. albedo_linalg_pinv_svd AP
+        zP=. AP_pinv albedo_linalg_matmul b
+      end.
 
       NB. Check if all entries in zP are strictly positive
       if. *./ zP > 0.0 do.
@@ -101,11 +119,14 @@ batch_nnls=: 4 : 0
   Y=. y
   'm N'=. $ Y
   'mA n'=. $ A
+  At=. albedo_linalg_tr A
+  AtA=. At albedo_linalg_matmul A
   X_res=. (n, N) $ 0.0
 
   for_col. i. N do.
     y_col=. col {"1 Y
-    x_col=. A solve_nnls y_col
+    Atb=. At albedo_linalg_matmul y_col
+    x_col=. (A;AtA;Atb) solve_nnls_prepared y_col
     X_res=. x_col (<a:; col)} X_res
   end.
   X_res
@@ -113,3 +134,5 @@ batch_nnls=: 4 : 0
 
 
 albedo_nnls_solve_nnls =: solve_nnls
+
+albedo_nnls_batch_nnls =: batch_nnls

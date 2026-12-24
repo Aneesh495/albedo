@@ -22,25 +22,14 @@ NB. where each band is regressed against all other bands.
 estimate_noise_mlr=: 3 : 0
   X=. y
   'B N'=. $ X
-  Noise=. (B, N) $ 0.0
-
-  for_b. i. B do.
-    y_b=. b { X
-    NB. Design matrix Z containing all bands except b
-    other_bands=. (i. B) -. b
-    Z=. other_bands { X
-
-    NB. Regularized regression: beta = (Z Z^T + lambda I)^(-1) Z y_b
-    Zt=. albedo_linalg_tr Z
-    ZZt=. Z albedo_linalg_matmul Zt
-    reg_ZZt=. ZZt + (1e_5 * albedo_linalg_eye (B - 1))
-    beta=. reg_ZZt %. (Z albedo_linalg_matmul y_b)
-
-    NB. Residual noise: e = y_b - Z^T beta
-    e_b=. y_b - (Zt albedo_linalg_matmul beta)
-    Noise=. e_b (<b)} Noise
-  end.
-  Noise
+  NB. The normalized row of the regularized precision matrix gives the
+  NB. same residual as regressing that band against all other bands.
+  Xt=. albedo_linalg_tr X
+  covariance=. (X albedo_linalg_matmul Xt) + 1e_5 * albedo_linalg_eye B
+  precision=. %. covariance
+  residuals=. precision albedo_linalg_matmul X
+  diagonal=. (<"1 (,.~ i. B)) { precision
+  residuals %"1 0 diagonal
 )
 
 NB. ------------------------------------------------------------------------------

@@ -29,16 +29,11 @@ def find_jconsole():
     return None
 
 def run_suite(jconsole_bin, test_file, project_root):
-    # Execute test by feeding:
-    # 1. cd to project_root
-    # 2. load test_framework
-    # 3. load test_file
-    # 4. exit 0
-    cmd_input = f"""
-1!:44 < '{project_root}'
-load '{test_file}'
-exit 0
-"""
+    # Popen already sets cwd. The J 1!:44 command previously passed a boxed
+    # path and emitted a domain error even for otherwise successful suites.
+    # Escape apostrophes for J's string syntax; filenames are not commands.
+    escaped = test_file.replace("'", "''")
+    cmd_input = f"load '{escaped}'\nexit 0\n"
     start_time = time.time()
     try:
         proc = subprocess.Popen(
@@ -54,9 +49,23 @@ exit 0
         return proc.returncode, stdout, stderr, elapsed
     except subprocess.TimeoutExpired:
         proc.kill()
+        proc.communicate()
         return -1, "", "TIMEOUT after 30 seconds", 30.0
     except Exception as e:
         return -1, "", str(e), 0.0
+
+def suite_succeeded(code, stdout, stderr):
+    """J can report an evaluation error on stderr and still exit zero."""
+    if code != 0 or stderr.strip():
+        return False
+    if any(token in stdout for token in ("|error", "|value error", "|syntax error", "[FAIL]", "FAILED")):
+        return False
+    lines = [line.strip() for line in stdout.splitlines() if line.strip()]
+    if not lines:
+        return False
+    terminal = lines[-1]
+    return terminal == "ALL TESTS PASSED" or terminal.endswith(" tests passed successfully.")
+
 
 def main():
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -92,16 +101,7 @@ def main():
         code, stdout, stderr, elapsed = run_suite(jconsole, test_path, project_root)
         total_time += elapsed
 
-        # Check for errors in output or non-zero exit code
-        has_error = False
-        if code != 0:
-            has_error = True
-        if "|error" in stdout or "|value error" in stdout or "|syntax error" in stdout or "[FAIL]" in stdout:
-            has_error = True
-        if "FAILED" in stdout:
-            has_error = True
-
-        if not has_error:
+        if suite_succeeded(code, stdout, stderr):
             print(f"[\033[92mPASS\033[0m] ({elapsed:.3f}s)")
             passed_suites += 1
         else:

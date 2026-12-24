@@ -16,7 +16,7 @@ NB. Test 1: Rank-1 CP Tensor Decomposition
 a_true=: 1.0 2.0 3.0
 b_true=: 4.0 5.0
 c_true=: 6.0 7.0 8.0 9.0
-T_rank1=: (a_true; b_true; c_true) albedo_tensor_vec_outer3 ''
+T_rank1=: albedo_tensor_vec_outer3 a_true; b_true; c_true
 'T_rank1 shape is 3 2 4' assert_shape T_rank1; 3 2 4
 
 Cp1=: (1; 10; 1e_6) albedo_cp_als_fit_cp_als T_rank1

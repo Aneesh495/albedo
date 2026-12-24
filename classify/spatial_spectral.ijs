@@ -32,7 +32,7 @@ majority_filter=: 4 : 0
     for_w. half_w + i. (W - 2 * half_w) do.
       rows=. (h - half_w) + i. w_size
       cols=. (w - half_w) + i. w_size
-      neighborhood=. , (labels < rows; cols)
+      neighborhood=. , (<rows;cols) { labels
       NB. Filter out unknown/unclassified pixels (-1)
       valid_neighbors=. (#~ _1&~:) neighborhood
       if. 0 < # valid_neighbors do.

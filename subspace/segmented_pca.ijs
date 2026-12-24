@@ -53,7 +53,7 @@ train_segmented_pca=: 4 : 0
     end.
   end.
 
-  k_list; segments; models
+  (<k_list),(<segments),<models
 )
 
 NB. Forward Segmented PCA Projection
@@ -69,7 +69,7 @@ project_segmented_pca=: 4 : 0
     model_s=. s {:: models
     if. (0 < # idx_s) *. (0 < # model_s) do.
       X_s=. idx_s { X_mat
-      Y_s=. (k_s; model_s) albedo_pca_project_pca X_s
+      Y_s=. (k_s; <model_s) albedo_pca_project_pca X_s
       proj_blocks=. proj_blocks , < Y_s
     end.
   end.

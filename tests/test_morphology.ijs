@@ -44,4 +44,9 @@ MP=: (1 2) albedo_morphology_build_mp_2d ImageImpulse
 'MP shape is 5 7 7 (2*2 + 1 bands)' assert_shape MP; 5 7 7
 'MP band 2 is original image' assert_equal (2 { MP); ImageImpulse
 
+NB. Non-square truncated border windows and radius zero against hand oracle.
+Rect=: 2 3 $ 1 7 2 4 0 9
+'Rectangular radius zero identity' assert_equal (0 albedo_morphology_dilate_2d Rect); Rect
+'Rectangular clipped dilation' assert_equal (1 albedo_morphology_dilate_2d Rect); (2 3 $ 7 9 9 7 9 9)
+'Rectangular clipped erosion' assert_equal (1 albedo_morphology_erode_2d Rect); (2 3 $ 0 0 0 0 0 0)
 suite_end ''

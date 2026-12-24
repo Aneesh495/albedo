@@ -31,7 +31,7 @@ dilate_2d=: 4 : 0
 
       rows=. r_min + i. 1 + r_max - r_min
       cols=. c_min + i. 1 + c_max - c_min
-      window=. , M < rows; cols
+      window=. , cols {"1 rows { M
       out=. (>./ window) (<h, w)} out
     end.
   end.
@@ -55,7 +55,7 @@ erode_2d=: 4 : 0
 
       rows=. r_min + i. 1 + r_max - r_min
       cols=. c_min + i. 1 + c_max - c_min
-      window=. , M < rows; cols
+      window=. , cols {"1 rows { M
       out=. (<./ window) (<h, w)} out
     end.
   end.

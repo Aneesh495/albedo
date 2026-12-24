@@ -50,5 +50,8 @@ NB. Test 6: Savitzky-Golay 1st derivative of linear ramp y = 3x is constant 3
 RampSignal=: 3.0 * X_vals
 Deriv1=: (5; 2; 1) albedo_fft_sg_filter RampSignal
 'Interior 1st derivative of 3x is 3.0' assert_near (2 }. _2 }. Deriv1); (11 $ 3.0); 1e_5
+'All endpoint derivatives of linear ramp equal 3' assert_near Deriv1; (15 $ 3.0); 1e_5
+QuadDeriv=: (5;2;1) albedo_fft_sg_filter QuadSignal
+'Quadratic derivative matches independent analytic oracle at every sample' assert_near QuadDeriv; (2 + 2 * X_vals); 1e_5
 
 suite_end ''

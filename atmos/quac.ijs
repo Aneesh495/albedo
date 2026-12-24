@@ -24,7 +24,7 @@ quac_correction=: 4 : 0
   rad_cube=. y
   'B H W'=. $ rad_cube
   N=. H * W
-  X_mat=. (B, N) $ rad_cube
+  X_mat=. (B, N) $ , rad_cube
 
   NB. Step 1: Find diverse scene endmember pixels via VCA
   'M_vca vca_indices'=. p_endmembers albedo_vca_extract_vca X_mat

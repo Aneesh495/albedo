@@ -47,7 +47,7 @@ fit_cp_als=: 4 : 0
     V_A=. CtC * BtB
     inv_VA=. %. (V_A + (1e_8 * albedo_linalg_eye R))
     NB. Khatri-Rao product C (*) B of shape (KJ, R)
-    KR_CB=. C albedo_tensor_khatri_rao B
+    KR_CB=. B albedo_tensor_khatri_rao C
     A_raw=. (X0 albedo_linalg_matmul KR_CB) albedo_linalg_matmul inv_VA
     NB. Normalize columns of A
     col_norms_A=. albedo_linalg_norm2 "1 albedo_linalg_tr A_raw
@@ -58,16 +58,17 @@ fit_cp_als=: 4 : 0
     AtA=. (albedo_linalg_tr A) albedo_linalg_matmul A
     V_B=. CtC * AtA
     inv_VB=. %. (V_B + (1e_8 * albedo_linalg_eye R))
-    KR_CA=. C albedo_tensor_khatri_rao A
+    KR_CA=. A albedo_tensor_khatri_rao C
     B_raw=. (X1 albedo_linalg_matmul KR_CA) albedo_linalg_matmul inv_VB
     col_norms_B=. albedo_linalg_norm2 "1 albedo_linalg_tr B_raw
     col_norms_B=. col_norms_B >. 1e_12
     B=. B_raw %"1 col_norms_B
 
     NB. --- Update C ---
+    BtB=. (albedo_linalg_tr B) albedo_linalg_matmul B
     V_C=. BtB * AtA
     inv_VC=. %. (V_C + (1e_8 * albedo_linalg_eye R))
-    KR_BA=. B albedo_tensor_khatri_rao A
+    KR_BA=. A albedo_tensor_khatri_rao B
     C_raw=. (X2 albedo_linalg_matmul KR_BA) albedo_linalg_matmul inv_VC
     col_norms_C=. albedo_linalg_norm2 "1 albedo_linalg_tr C_raw
     col_norms_C=. col_norms_C >. 1e_12
@@ -99,7 +100,7 @@ reconstruct_cp=: 3 : 0
     ar=. r {"1 A
     br=. r {"1 B
     cr=. r {"1 C
-    rank1=. (ar; br; cr) albedo_tensor_vec_outer3 ''
+    rank1=. albedo_tensor_vec_outer3 ar; br; cr
     X_hat=. X_hat + (w_r * rank1)
   end.
 

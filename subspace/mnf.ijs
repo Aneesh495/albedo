@@ -27,10 +27,10 @@ estimate_noise_covariance=: 3 : 0
   assert. W > 1 [ 'Width must be > 1 to compute spatial differences'
 
   NB. Compute horizontal differences across lines
-  diff_cube=. (1 {"2 Cube) - (_1 {"2 Cube)
+  diff_cube=. (1 }."1 Cube) - (_1 }."1 Cube)
   NB. diff_cube has shape (B, H, W-1)
   N_diff=. H * (W - 1)
-  diff_mat=. (B, N_diff) $ diff_cube
+  diff_mat=. (B, N_diff) $ , diff_cube
 
   NB. Compute sample covariance of differences
   diff_cov=. albedo_stats_covariance_matrix diff_mat
@@ -47,7 +47,7 @@ train_mnf=: 3 : 0
   Cube=. y
   'B H W'=. $ Cube
   N=. H * W
-  X_mat=. (B, N) $ Cube
+  X_mat=. (B, N) $ , Cube
   mu=. albedo_stats_mean_vector X_mat
   Sigma_total=. albedo_stats_covariance_matrix X_mat
 
