@@ -44,6 +44,21 @@ class PipelineEndpointTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(data["success"])
 
+    def test_rank_support_distinguishes_saturation_from_success(self):
+        status, data = self.request("print('PIPELINE_SAMPLE_SUPPORT:64 64 224'); print('PIPELINE_COMPLETE_RMSE: 0.0')")
+        self.assertEqual(status, 200)
+        self.assertTrue(data['success'])
+        self.assertEqual(data['sample_support'], {'estimated_rank':64,'pixels':64,'bands':224,
+                         'rank_ceiling':64,'saturated':True,'bands_exceed_pixels':True})
+        status, data = self.request("print('PIPELINE_SAMPLE_SUPPORT:5 64 224'); print('PIPELINE_COMPLETE_RMSE: 0.1')")
+        self.assertFalse(data['sample_support']['saturated'])
+        self.assertTrue(data['sample_support']['bands_exceed_pixels'])
+
+    def test_malformed_rank_support_cannot_be_reported_as_valid(self):
+        status, data = self.request("print('PIPELINE_SAMPLE_SUPPORT:65 64 224'); print('PIPELINE_COMPLETE_RMSE: 0.0')")
+        self.assertEqual(status, 502)
+        self.assertFalse(data['success'])
+
     def test_success_with_completion_line(self):
         status, data = self.request("print('PIPELINE_COMPLETE_RMSE: 0.25')")
         self.assertEqual(status, 200)

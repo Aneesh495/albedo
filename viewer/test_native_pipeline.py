@@ -23,6 +23,11 @@ class NativePipelineAcceptance(unittest.TestCase):
                     result = json.load(response)
                 self.assertTrue(result["success"])
                 self.assertEqual(result["error"], "")
+                support = result["sample_support"]
+                self.assertEqual((support["pixels"], support["bands"]), (64, 224))
+                self.assertEqual(support["rank_ceiling"], 64)
+                self.assertTrue(support["bands_exceed_pixels"])
+                self.assertEqual(support["saturated"], support["estimated_rank"] == 64)
                 lines = result["output"].strip().splitlines()
                 self.assertTrue(lines[-1].startswith(COMPLETION_PREFIX))
                 rmse = float(lines[-1][len(COMPLETION_PREFIX):].replace("_", "-"))
