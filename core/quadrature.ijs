@@ -11,6 +11,22 @@ NB. ============================================================================
 
 cocurrent 'base'
 
+NB. Compensate the finite signed reduction without changing node evaluation.
+quadrature_signed_sum=: 3 : 0
+  total=. 0.0
+  correction=. 0.0
+  for_term. y do.
+    next=. total + term
+    if. (|total) >: |term do.
+      correction=. correction + (total - next) + term
+    else.
+      correction=. correction + (term - next) + total
+    end.
+    total=. next
+  end.
+  total + correction
+)
+
 NB. ------------------------------------------------------------------------------
 NB. Composite Trapezoidal Rule for Non-Uniform Grid Points
 NB. ------------------------------------------------------------------------------
@@ -26,7 +42,7 @@ trapz=: 4 : 0
 
   dx=. (1 }. x) - (_1 }. x)
   avg_y=. 0.5 * (1 }. y) + (_1 }. y)
-  +/ dx * avg_y
+  quadrature_signed_sum dx * avg_y
 )
 
 NB. ------------------------------------------------------------------------------
@@ -49,7 +65,7 @@ simpson_13=: 4 : 0
   odd_idx=. 1 + 2 * i. <. n % 2
   weights=. 4.0 odd_idx} weights
 
-  (h % 3.0) * +/ weights * y
+  (h % 3.0) * quadrature_signed_sum weights * y
 )
 
 NB. ------------------------------------------------------------------------------
@@ -73,7 +89,7 @@ gauss3_integrate=: 1 : 0
 
   NB. Apply the supplied verb to each node separately.
   f_vals=. u"0 x_pts
-  half_len * +/ weights * f_vals
+  half_len * quadrature_signed_sum weights * f_vals
 )
 
 NB. 5-point Gauss-Legendre roots and weights on [-1, 1]
@@ -94,7 +110,7 @@ gauss5_integrate=: 1 : 0
   x_pts=. (half_len * roots) + mid
 
   f_vals=. u"0 x_pts
-  half_len * +/ weights * f_vals
+  half_len * quadrature_signed_sum weights * f_vals
 )
 
 
