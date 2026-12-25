@@ -45,4 +45,10 @@ poly_nonscalar_guard=: 3 : 0
 'Reversed bounds negate the Gaussian integral' assert_near (((poly_nonscalar_guard albedo_quadrature_gauss3_integrate) 3 1); (_26 % 3); 1e_6)
 'Equal bounds give zero' assert_near (((poly_nonscalar_guard albedo_quadrature_gauss5_integrate) 2 2); 0; 1e_6)
 
+NB. Weighted terms are [2^56, 1, -2^56, 0, 0]; exact sum = 1.
+big=: 2.0 ^ 56
+signed_y=: big, 0.25, (-big%2), 0.0, 0.0
+'Simpson retains finite signed weighted residual' assert_near (3.0 albedo_quadrature_simpson_13 signed_y); 1.0; 1e_12
+'Reversal retains the same signed residual' assert_near (3.0 albedo_quadrature_simpson_13 |. signed_y); 1.0; 1e_12
+
 suite_end ''
