@@ -35,3 +35,31 @@ class SuiteOutcomeTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as stopped:
                 run_tests.main()
         self.assertEqual(stopped.exception.code, 1)
+
+
+class BenchmarkOutcomeTests(unittest.TestCase):
+    def test_only_complete_ordered_benchmark_transcript_is_accepted(self):
+        import run_benchmarks
+        rows=[f"{i}. Kernel {i}: {i*3} ms" for i in range(1,11)]
+        complete="\n".join(rows+["BENCHMARK RUN COMPLETED"])
+        self.assertEqual(len(run_benchmarks.parse_benchmarks(0,complete,"")),10)
+        invalid=[("", ""),("\n".join(rows[:-1]+["BENCHMARK RUN COMPLETED"]), ""),
+                 ("\n".join(rows+[rows[-1],"BENCHMARK RUN COMPLETED"]), ""),
+                 (complete+"\ntrailing work",""), (complete,"|rank error"),
+                 (complete.replace("6. Kernel","5. Kernel"),""),
+                 (complete.replace("6. Kernel 6: 18 ms","6. Kernel 6: 18 ms garbage"),"")]
+        for out,err in invalid:
+            with self.subTest(out=out,err=err),self.assertRaises(ValueError):
+                run_benchmarks.parse_benchmarks(0,out,err)
+        with self.assertRaises(ValueError):run_benchmarks.parse_benchmarks(1,complete,"")
+
+    def test_main_rejects_vacuously_successful_partial_benchmark(self):
+        from contextlib import redirect_stdout, redirect_stderr
+        from io import StringIO
+        import run_benchmarks
+        p=Mock(returncode=0,stdout="1. First: 0 ms\n",stderr="")
+        with patch("run_benchmarks.subprocess.run",return_value=p),redirect_stdout(StringIO()) as out,redirect_stderr(StringIO()):
+            with self.assertRaises(SystemExit) as stopped:
+                run_benchmarks.main()
+            self.assertEqual(stopped.exception.code,1)
+            self.assertNotIn("ALL BENCHMARKS COMPLETED SUCCESSFULLY",out.getvalue())
