@@ -12,6 +12,29 @@ import re
 import subprocess
 import sys
 
+def parse_benchmarks(code, stdout, stderr):
+    """A zero J exit is insufficient; prove the full ordered transcript."""
+    if code != 0 or stderr.strip():
+        raise ValueError("benchmark interpreter did not finish cleanly")
+    lines = [line.strip() for line in stdout.splitlines() if line.strip()]
+    if not lines or lines[-1] != "BENCHMARK RUN COMPLETED":
+        raise ValueError("missing terminal benchmark completion")
+    if any(line.startswith("|") or "[FAIL]" in line or "FAILED" in line
+           for line in lines):
+        raise ValueError("benchmark transcript contains diagnostics")
+    pattern = re.compile(r"^(\d+)\.\s*(.+?):\s*(\d+)\s*ms$")
+    rows = []
+    for line in lines:
+        if re.match(r"^\d+\.", line):
+            match = pattern.fullmatch(line)
+            if match is None:
+                raise ValueError("invalid benchmark timing row")
+            rows.append((int(match.group(1)), match.group(2).strip(), int(match.group(3))))
+    if [row[0] for row in rows] != list(range(1, 11)):
+        raise ValueError("benchmark cohort must contain ordered rows 1 through 10")
+    return rows
+
+
 def main():
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     bench_file = os.path.join(repo_root, "scripts", "benchmarks.ijs")
@@ -35,17 +58,16 @@ def main():
         timeout=120
     )
     
-    if proc.returncode != 0:
-        print("ERROR: Benchmark failed with exit code:", proc.returncode)
+    try:
+        bench_results = parse_benchmarks(proc.returncode, proc.stdout, proc.stderr)
+    except ValueError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
         print("STDOUT:\n", proc.stdout)
         print("STDERR:\n", proc.stderr)
         sys.exit(1)
-        
+
     lines = proc.stdout.splitlines()
-    bench_results = []
-    
-    pattern = re.compile(r"^\s*(\d+)\.\s*(.+?):\s*(\d+)\s*ms")
-    
+
     complexity_map = {
         1: ("Thin SVD (50x20)", "O(m n^2)", "Dense Jacobi SVD"),
         2: ("Cholesky Factorization (100x100)", "O(n^3 / 3)", "Cholesky-Banachiewicz"),
@@ -64,13 +86,6 @@ def main():
     for line in lines:
         if line.strip():
             print(line)
-        match = pattern.match(line)
-        if match:
-            idx = int(match.group(1))
-            name = match.group(2).strip()
-            ms = int(match.group(3))
-            bench_results.append((idx, name, ms))
-            
     print("\n" + "=" * 80)
     print("                    PERFORMANCE BENCHMARK TABLE")
     print("=" * 80)
