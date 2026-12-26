@@ -148,7 +148,15 @@ median=: 3 : 0
   if. 2 | n do.
     half { s
   else.
-    -:(half { s) + (<: half) { s
+    lo=. (<: half) { s
+    hi=. half { s
+    NB. Same-sign endpoints avoid an overflowing sum; opposite signs
+    NB. avoid an overflowing difference. Keep the midpoint finite.
+    if. (lo <: 0) *. hi >: 0 do.
+      (-: lo) + (-: hi)
+    else.
+      lo + -: hi - lo
+    end.
   end.
 )
 

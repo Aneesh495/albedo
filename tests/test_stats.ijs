@@ -53,4 +53,11 @@ Vec=: 1 2 3 4 5 6 7 8 9
 'Median of 1..9 is 5' assert_equal (albedo_stats_median Vec); 5
 'MAD of 1..9' assert_true ((albedo_stats_mad Vec) > 0.0)
 
+NB. Exact finite mathematical midpoint controls.
+'Median of equal large positive values stays finite' assert_equal (albedo_stats_median 1e308 1e308); 1e308
+'Median of equal large negative values stays finite' assert_equal (albedo_stats_median _1e308 _1e308); _1e308
+'Opposite large endpoints have zero midpoint' assert_equal (albedo_stats_median _1e308 1e308); 0
+'Median of even ordinary sample' assert_equal (albedo_stats_median 1 5 2 4); 3
+'Median of equal tiny values preserves midpoint' assert_equal (albedo_stats_median 1e_300 1e_300); 1e_300
+
 suite_end ''
