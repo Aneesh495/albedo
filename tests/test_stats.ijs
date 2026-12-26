@@ -19,6 +19,14 @@ mu=: albedo_stats_mean_vector X
 Xc=: albedo_stats_center_matrix X
 'Centered matrix mean should be 0' assert_near (+/ , Xc); 0.0; 1e_6
 
+NB. Finite large and tiny synthetic coordinate means.
+Xscale=: 4 2 $ 1e308 1e308 _1e308 1e308 0 0 1e_300 1e_300
+scaledMeans=: albedo_stats_mean_vector Xscale
+'Equal large coordinates have finite mean' assert_equal (0 { scaledMeans); 1e308
+'Opposite large coordinates cancel' assert_equal (1 { scaledMeans); 0
+'Zero row remains zero' assert_equal (2 { scaledMeans); 0
+'Tiny row preserves its scale' assert_near ((3 { scaledMeans) % 1e_300); 1; 1e_12
+
 NB. Test 2: Covariance Matrix
 Cov=: albedo_stats_covariance_matrix X
 'Covariance shape should be 2 2' assert_shape Cov; 2 2
