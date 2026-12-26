@@ -21,7 +21,11 @@ NB. Returns column vector / vector of length B
 mean_vector=: 3 : 0
   X=. y
   'B N'=. $ X
-  (+/ "1 X) % N
+  NB. Scale each row before summing: an otherwise finite arithmetic mean
+  NB. must not inherit overflow from its unnormalized row sum.
+  scale=. >./ "1 | X
+  safe=. scale + (scale = 0)
+  safe * ((+/ "1 (X % safe)) % N)
 )
 
 NB. Center data matrix by subtracting mean vector from each pixel column
