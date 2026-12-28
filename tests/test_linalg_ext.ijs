@@ -31,6 +31,18 @@ LogDet=: albedo_linalg_ext_log_det_spd DiagMat
 DetVal=: albedo_linalg_ext_det_spd DiagMat
 'Determinant of diag(2,3,4) is 24' assert_near DetVal; 24.0; 1e_5
 
+NB. Exact binary-power determinants across cancelling pivot exponents.
+check_scaled_det=: 3 : 0
+for_diag. 600 600 _600; _600 _600 600; 600 _600 500 _500; 1000 _1000 do.
+  powers=. > diag
+  expected=. 2.0 ^ +/ powers
+  actual=. albedo_linalg_ext_det_spd albedo_linalg_diag_mat 2.0 ^ powers
+  'SPD determinant agrees with exact binary exponent sum' assert_true actual =!.0 expected
+end.
+1
+)
+check_scaled_det ''
+
 NB. Test 4: Preconditioned Conjugate Gradient (PCG)
 b_vec=: 3 $ 7.0 11.0 13.0
 x_pcg=: (50; 1e_8) albedo_linalg_ext_pcg_solve (SPD; b_vec)
