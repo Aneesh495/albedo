@@ -46,9 +46,33 @@ log_det_spd=: 3 : 0
   2.0 * +/ ^. diag_L
 )
 
-NB. Determinant of SPD matrix
+NB. Determinant from binary-scaled Cholesky pivots. Keep the mantissa
+NB. bounded until all exponents are accumulated; logarithms belong only
+NB. to log_det_spd, not the value of the ordinary determinant.
 det_spd=: 3 : 0
-  ^ log_det_spd y
+  pivots=. albedo_linalg_diag_vec albedo_linalg_cholesky y
+  assert. *./ pivots > 0.0
+  m=. 1.0
+  e=. 0
+  for_p. pivots do.
+    power=. <. 2.0 ^. p
+    scaled=. p % 2.0 ^ power
+    m=. m * scaled * scaled
+    e=. e + 2 * power
+    while. m >: 2.0 do.
+      m=. m % 2.0
+      e=. e + 1
+    end.
+    while. m < 1.0 do.
+      m=. m * 2.0
+      e=. e - 1
+    end.
+  end.
+  if. e < _1022 do.
+    (m * 2.0 ^ e + 1022) * 2.0 ^ _1022
+  else.
+    m * 2.0 ^ e
+  end.
 )
 
 NB. ------------------------------------------------------------------------------
