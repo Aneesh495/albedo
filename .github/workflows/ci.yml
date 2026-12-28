@@ -43,6 +43,20 @@ jobs:
           python3 -m unittest discover -s scripts -p test_run_tests.py
           python3 scripts/run_tests.py
 
+      - name: Preserve the native quantized rank check and paired timing
+        run: |
+          out="$RUNNER_TEMP/albedo-stats.stdout"
+          err="$RUNNER_TEMP/albedo-stats.stderr"
+          jconsole >"$out" 2>"$err" <<'J'
+          load 'tests/test_stats.ijs'
+          exit 0
+          J
+          cat "$out"
+          cat "$err" >&2
+          test ! -s "$err"
+          grep -Fx '    ALL TESTS PASSED' "$out"
+          grep -F 'Quantized median 262144 samples sort/count seconds:' "$out"
+
       - name: Require the unmixing suite to finish without J diagnostics
         run: |
           out="$RUNNER_TEMP/albedo-unmix.stdout"
