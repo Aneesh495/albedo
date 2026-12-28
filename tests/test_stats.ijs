@@ -68,4 +68,26 @@ NB. Exact finite mathematical midpoint controls.
 'Median of even ordinary sample' assert_equal (albedo_stats_median 1 5 2 4); 3
 'Median of equal tiny values preserves midpoint' assert_equal (albedo_stats_median 1e_300 1e_300); 1e_300
 
+NB. Independent sorted reference for native key/tally median on quantized data.
+literal_rank_median=: 3 : 0
+  ordered=. /:~ y
+  half=. <. (# ordered) % 2
+  if. 2 | # ordered do. half { ordered
+  else. -: +/ ((<: half), half) { ordered end.
+)
+for_n. 4095 4096 4097 8192 8193 do.
+  for_offset. _200 0 1000000 do.
+    Vrank=: offset + 256 | 2309 | 8191 * i. n
+    'Quantized median agrees with literal sorted reference' assert_equal (albedo_stats_median Vrank); literal_rank_median Vrank
+    'Reversed quantized sample agrees with literal reference' assert_equal (albedo_stats_median |. Vrank); literal_rank_median Vrank
+  end.
+end.
+VrankWide=: 8192 $ _1000000 1000000
+'Wide integer support retains sorted median' assert_equal (albedo_stats_median VrankWide); 0
+VrankLarge=: 256 | 2309 | 8191 * i. 262144
+'Large bounded integer median agrees with sorted reference' assert_equal (albedo_stats_median VrankLarge); literal_rank_median VrankLarge
+sort_seconds=: 6!:2 'literal_rank_median VrankLarge'
+count_seconds=: 6!:2 'albedo_stats_median VrankLarge'
+smoutput 'Quantized median 262144 samples sort/count seconds: ',": sort_seconds,count_seconds
+
 suite_end ''

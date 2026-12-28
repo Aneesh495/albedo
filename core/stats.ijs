@@ -145,22 +145,37 @@ NB. ----------------------------------------------------------------------------
 
 NB. Median Absolute Deviation (MAD) of a 1D vector
 NB. MAD = median(|x - median(x)|) * 1.4826
+NB. Native key/tally on a small integral alphabet computes the order
+NB. statistic from counts, rather than sorting every measured value.
 median=: 3 : 0
-  s=. /:~ y
-  n=. # s
+  n=. # y
   half=. <. n % 2
-  if. 2 | n do.
-    half { s
-  else.
+  counted=. 0
+  if. (1 = # $ y) *. (n >: 4096) *. ((3!:0 y) e. 1 4) do.
+    if. 255 >: (>./ y) - <./ y do.
+      keys=. ~. y
+      counts=. y #/. y
+      order=. /: keys
+      keys=. order { keys
+      cumulative=. +/\ order { counts
+      hi=. (+/ cumulative <: half) { keys
+      if. 2 | n do. hi return. end.
+      lo=. (+/ cumulative <: <: half) { keys
+      counted=. 1
+    end.
+  end.
+  if. -. counted do.
+    s=. /:~ y
+    if. 2 | n do. half { s return. end.
     lo=. (<: half) { s
     hi=. half { s
-    NB. Same-sign endpoints avoid an overflowing sum; opposite signs
-    NB. avoid an overflowing difference. Keep the midpoint finite.
-    if. (lo <: 0) *. hi >: 0 do.
-      (-: lo) + (-: hi)
-    else.
-      lo + -: hi - lo
-    end.
+  end.
+  NB. Same-sign endpoints avoid an overflowing sum; opposite signs
+  NB. avoid an overflowing difference. Keep the midpoint finite.
+  if. (lo <: 0) *. hi >: 0 do.
+    (-: lo) + (-: hi)
+  else.
+    lo + -: hi - lo
   end.
 )
 
