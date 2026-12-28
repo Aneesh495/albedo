@@ -22,24 +22,29 @@ NB. ----------------------------------------------------------------------------
 NB. Forward Discrete Fourier Transform (DFT) matrix or recursive radix-2
 NB. Computes FFT of complex vector y of length N (where N is power of 2)
 fft1d=: 3 : 0
-  x=. y
-  N=. # x
-  if. N <: 1 do. x return. end.
-
+  N=. # y
+  if. N <: 1 do. y return. end.
   assert. 0 = 2 | N [ 'FFT length must be even (power of 2)'
 
-  NB. Even and odd elements
-  even=. fft1d (0 = 2 | i. N) # x
-  odd=.  fft1d (1 = 2 | i. N) # x
-
-  NB. Twiddle factors W_N^k = exp(-2 pi i k / N)
+  NB. W_N^k for the complete root transform. Descendants use
+  NB. W_(N/2)^k = W_N^(2k), so sibling transforms share the same table.
   k=. i. -: N
   angles=. (_1.0 * TWO_PI * k) % N
-  NB. In J, complex number from polar (magnitude, angle) is r * (cos theta + i sin theta)
-  NB. or using j. primitive
   twiddles=. (2&o. angles) + (0j1 * 1&o. angles)
+  twiddles fft1d_shared y
+)
 
-  t=. twiddles * odd
+NB. Dyadic worker: x is the root table strided to this subproblem.
+fft1d_shared=: 4 : 0
+  N=. # y
+  if. N <: 1 do. y return. end.
+  assert. 0 = 2 | N [ 'FFT length must be even (power of 2)'
+
+  child=. (0 = 2 | i. # x) # x
+  even=. child fft1d_shared (0 = 2 | i. N) # y
+  odd=. child fft1d_shared (1 = 2 | i. N) # y
+
+  t=. x * odd
   (even + t) , (even - t)
 )
 

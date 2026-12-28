@@ -54,4 +54,33 @@ Deriv1=: (5; 2; 1) albedo_fft_sg_filter RampSignal
 QuadDeriv=: (5;2;1) albedo_fft_sg_filter QuadSignal
 'Quadratic derivative matches independent analytic oracle at every sample' assert_near QuadDeriv; (2 + 2 * X_vals); 1e_5
 
+
+NB. Independent direct complex DFT, not an FFT/IFFT roundtrip alone.
+literal_dft=: 3 : 0
+  n=. # y
+  out=. n $ 0j0
+  for_k. i. n do.
+    angle=. (_1.0 * TWO_PI * k * i. n) % n
+    phase=. (2&o. angle) + (0j1 * 1&o. angle)
+    out=. (+/ y * phase) (< k) } out
+  end.
+  out
+)
+
+shared_table_oracles=: 3 : 0
+for_n. 2 4 8 16 32 64 128 do.
+  for_seed. i. 5 do.
+    idx=. i. n
+    realpart=. 2&o. 0.13 * idx + seed
+    impart=. 1&o. 0.27 * idx - seed
+    v=. realpart j. impart
+    actual=. albedo_fft_fft1d v
+    'FFT shared table agrees with direct complex DFT' assert_near actual; (literal_dft v); 1e_9
+    'FFT shared table inverse reconstructs complex samples' assert_near (albedo_fft_ifft1d actual); v; 1e_9
+  end.
+end.
+  1
+)
+shared_table_oracles ''
+
 suite_end ''
