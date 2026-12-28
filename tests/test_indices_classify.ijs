@@ -80,6 +80,13 @@ X_data=: (224, 16) $ , Scene_3d
 'K-Means labels count is 16' assert_equal (# K_labels); 16
 'Centroids shape is 224 3' assert_shape Centroids; 224 3
 
+NB. K=1 must still update the randomly initialized center once even
+NB. though every first assignment is the label zero.
+X_one=: 2 2 $ 0 10 10 20
+'OneLabels OneCentroid'=: (1; 5) albedo_kmeans_fit_kmeans X_one
+'Single cluster assigns both pixels to zero' assert_equal OneLabels; 0 0
+'Single cluster center is the arithmetic mean' assert_near OneCentroid; (2 1 $ 5 15); 1e_12
+
 NB. Test 5: Spatial Majority Filter
 DirtyLabels=: 5 5 $ 0
 NB. Inject single noise pixel
