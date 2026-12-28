@@ -68,8 +68,15 @@ NB. Spatial gradient magnitude and direction (Sobel)
 sobel_gradient =: 3 : 0
   gx =. SOBEL_H convolve2d y
   gy =. SOBEL_V convolve2d y
-  mag =. %: (*: gx) + (*: gy)
-  dir =. _3 o. gy % gx + (gx = 0.0) NB. arctan2(gy, gx) in J
+  NB. Normalize by the largest component before squaring: the true norm
+  NB. can be representable even when either square is not.
+  scale =. (| gx) >. | gy
+  safe =. scale + (scale = 0.0)
+  nx =. gx % safe
+  ny =. gy % safe
+  mag =. scale * %: (*: nx) + (*: ny)
+  NB. Principal complex phase retains both signs and exact vertical axes.
+  dir =. 12 o. nx j. ny
   mag ; dir
 )
 
