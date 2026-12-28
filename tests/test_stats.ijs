@@ -75,13 +75,16 @@ literal_rank_median=: 3 : 0
   if. 2 | # ordered do. half { ordered
   else. -: +/ ((<: half), half) { ordered end.
 )
-for_n. 4095 4096 4097 8192 8193 do.
+run_rank_controls=: 3 : 0
+ for_n. 4095 4096 4097 8192 8193 do.
   for_offset. _200 0 1000000 do.
     Vrank=: offset + 256 | 2309 | 8191 * i. n
     'Quantized median agrees with literal sorted reference' assert_equal (albedo_stats_median Vrank); literal_rank_median Vrank
     'Reversed quantized sample agrees with literal reference' assert_equal (albedo_stats_median |. Vrank); literal_rank_median Vrank
   end.
-end.
+ end.
+)
+run_rank_controls ''
 VrankWide=: 8192 $ _1000000 1000000
 'Wide integer support retains sorted median' assert_equal (albedo_stats_median VrankWide); 0
 VrankLarge=: 256 | 2309 | 8191 * i. 262144
