@@ -22,7 +22,8 @@ fit_kmeans=: 4 : 0
   rand_idx=. K {. (/: ? N $ 1000)
   centroids=. rand_idx {"1 X
 
-  labels=. N $ 0
+  NB. No assignment has been made yet; force the first centroid update.
+  labels=. N $ _1
 
   for_iter. i. max_iter do.
     NB. Step 1: Assign each pixel to nearest centroid
