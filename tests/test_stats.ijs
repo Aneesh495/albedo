@@ -68,4 +68,14 @@ NB. Exact finite mathematical midpoint controls.
 'Median of even ordinary sample' assert_equal (albedo_stats_median 1 5 2 4); 3
 'Median of equal tiny values preserves midpoint' assert_equal (albedo_stats_median 1e_300 1e_300); 1e_300
 
+NB. A finite sample covariance can have an overflowing unnormalized sum.
+NB. The two centered bands have exact proportional samples; dividing the
+NB. analytical covariance by 1e308 gives a small independent oracle.
+Xwide=: 2 4 $ _1e154 1e154 _1e154 1e154 _5e153 5e153 _5e153 5e153
+Covwide=: albedo_stats_covariance_matrix Xwide
+'Finite sample covariance survives raw sum overflow' assert_near (Covwide % 1e308); (2 2 $ 4 2 2 1 % 3); 1e_12
+Xcross=: 2 4 $ _1e154 1e154 _1e154 1e154 1e154 1e154 _1e154 _1e154
+Covcross=: albedo_stats_covariance_matrix Xcross
+'Large orthogonal bands retain zero off-diagonal' assert_near (Covcross % 1e308); (2 2 $ 4 0 0 4 % 3); 1e_12
+
 suite_end ''

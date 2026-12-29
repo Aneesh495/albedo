@@ -47,7 +47,16 @@ covariance_matrix=: 3 : 0
   'B N'=. $ X
   assert. N > 1 [ 'Number of samples must be greater than 1 for sample covariance'
   Xc=. center_matrix X
-  (Xc albedo_linalg_matmul (albedo_linalg_tr Xc)) % (N - 1)
+  NB. Bound the unnormalized sum by N times the largest centered square.
+  NB. When that bound approaches binary64 overflow, split the denominator
+  NB. across both factors. Keep the ordinary path for tiny subnormal data:
+  NB. scaling each factor down first could round its product to zero.
+  if. (>./ , | Xc) > %: 1e308 % N do.
+    scaled=. Xc % %: N - 1
+    scaled albedo_linalg_matmul (albedo_linalg_tr scaled)
+  else.
+    (Xc albedo_linalg_matmul (albedo_linalg_tr Xc)) % (N - 1)
+  end.
 )
 
 NB. Shrinkage Covariance: (1 - alpha) * Sigma + alpha * (tr(Sigma) / B) * I
