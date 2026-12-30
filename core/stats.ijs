@@ -163,12 +163,16 @@ median=: 3 : 0
   else.
     lo=. (<: half) { s
     hi=. half { s
-    NB. Same-sign endpoints avoid an overflowing sum; opposite signs
-    NB. avoid an overflowing difference. Keep the midpoint finite.
-    if. (lo <: 0) *. hi >: 0 do.
-      (-: lo) + (-: hi)
+    NB. Form the midpoint from one sum whenever that sum is safe.
+    NB. Rounding a half-span or two half-endpoints early can lose
+    NB. a subnormal bit and choose the wrong even midpoint.
+    opposite=. (lo <: 0) *. hi >: 0
+    safe=. (8e307 >: | lo) *. 8e307 >: | hi
+    if. opposite +. safe do.
+      -: lo + hi
     else.
-      lo + -: hi - lo
+      NB. Same-sign large values may overflow the sum: halve first.
+      (-: lo) + (-: hi)
     end.
   end.
 )

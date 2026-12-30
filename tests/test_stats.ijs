@@ -78,4 +78,14 @@ Xcross=: 2 4 $ _1e154 1e154 _1e154 1e154 1e154 1e154 _1e154 _1e154
 Covcross=: albedo_stats_covariance_matrix Xcross
 'Large orthogonal bands retain zero off-diagonal' assert_near (Covcross % 1e308); (2 2 $ 4 0 0 4 % 3); 1e_12
 
+NB. Rounding a half span or half operands separately can lose subnormal
+NB. midpoint bits. Ratios to the least positive represented binary64 make
+NB. the tie-to-even expectations independent of tolerant absolute equality.
+tiny=: 5e_324
+'Smallest positive midpoint unit remains nonzero' assert_true tiny > 0
+'Positive consecutive subnormal median rounds the full midpoint' assert_equal ((albedo_stats_median tiny , 2 * tiny) % tiny); 2
+'Negative consecutive subnormal median rounds the full midpoint' assert_equal ((albedo_stats_median (_3 * tiny) , _2 * tiny) % tiny); _2
+'Opposite-sign subnormal median retains the shared midpoint' assert_equal ((albedo_stats_median (_3 * tiny) , tiny) % tiny); _1
+'Even ordinary opposite-sign midpoint' assert_equal (albedo_stats_median _4.0 2.0); _1
+
 suite_end ''
