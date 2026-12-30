@@ -187,6 +187,13 @@ mad=: 3 : 0
 NB. Robust z-score using median and MAD
 robust_zscore=: 3 : 0
   v=. y
+  NB. Standardization is homogeneous under a common positive scale.
+  NB. Bound exceptional finite magnitudes before MAD arithmetic while
+  NB. retaining ordinary coordinates where scaling is unnecessary.
+  magnitude=. >./ | v
+  if. (magnitude > 8e307) +. (magnitude > 0) *. magnitude < 1e_300 do.
+    v=. v % magnitude
+  end.
   med=. median v
   scale=. mad v
   if. scale = 0.0 do. v * 0.0 else. (v - med) % scale end.

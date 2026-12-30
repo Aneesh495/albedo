@@ -88,4 +88,10 @@ tiny=: 5e_324
 'Opposite-sign subnormal median retains the shared midpoint' assert_equal ((albedo_stats_median (_3 * tiny) , tiny) % tiny); _1
 'Even ordinary opposite-sign midpoint' assert_equal (albedo_stats_median _4.0 2.0); _1
 
+NB. Robust standardized coordinates are invariant under positive scale.
+zref=: (_1 % 1.4826),0,(1 % 1.4826)
+'Large finite coordinates preserve robust standardized direction' assert_near (robust_zscore _1.7e308 0 1.7e308); zref; 1e_12
+'Subnormal coordinates preserve robust standardized direction' assert_near (robust_zscore _5e_324 0 5e_324); zref; 1e_12
+'Ordinary coordinates preserve robust standardized direction' assert_near (robust_zscore _1 0 1); zref; 1e_12
+'Zero coordinates remain zero' assert_equal (robust_zscore 0 0 0); 0 0 0
 suite_end ''
