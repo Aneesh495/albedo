@@ -21,10 +21,17 @@ NB. Dyadic: spec_a spectral_angle spec_b
 spectral_angle=: 4 : 0
   a=. x
   b=. y
+  NB. Each scale is independent; normalized components are bounded by 1.
+  NB. Avoid squaring original amplitudes and never impose a signal floor.
+  sa=. >./ | a
+  sb=. >./ | b
+  a=. a % sa + 0 = sa
+  b=. b % sb + 0 = sb
   dot=. +/ a * b
   norm_a=. albedo_linalg_norm2 a
   norm_b=. albedo_linalg_norm2 b
-  denom=. (norm_a * norm_b) >. 1e_12
+  denom=. norm_a * norm_b
+  denom=. denom + 0 = denom
   cos_theta=. _1.0 >. 1.0 <. (dot % denom)
   _2&o. cos_theta
 )
@@ -38,10 +45,17 @@ sam_cube=: 4 : 0
   'B H W'=. $ cube
   X_mat=. (B, H * W) $ , cube
 
+  NB. Columnwise scales preserve independent illumination factors.
+  st=. >./ | t
+  t=. t % st + 0 = st
+  scales=. >./ | X_mat
+  safe_scales=. scales + 0 = scales
+  X_mat=. X_mat %"1 safe_scales
   norm_t=. albedo_linalg_norm2 t
   dot_prods=. t albedo_linalg_matmul X_mat
   norm_pixels=. %: +/ *: X_mat
-  denom=. (norm_t * norm_pixels) >. 1e_12
+  denom=. norm_t * norm_pixels
+  denom=. denom + 0 = denom
 
   cos_thetas=. _1.0 >. 1.0 <. (dot_prods % denom)
   angles_1d=. _2&o. cos_thetas
