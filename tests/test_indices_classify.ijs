@@ -94,4 +94,8 @@ DirtyLabels=: 1 (<2 2)} DirtyLabels
 CleanedLabels=: 3 albedo_spatial_spectral_majority_filter DirtyLabels
 'Majority filter removed isolated noise pixel at (2,2)' assert_equal (((< 2 2) { CleanedLabels)); 0
 
+Scale_library=: 2 2 $ 1e_150 0 0 1e200
+Scale_cube=: 2 1 3 $ 1e_150 0 5e199 0 1e200 8.660254037844386e199
+'ScaleLabels ScaleAngles'=: (Scale_library; 0.2) albedo_sam_classifier_classify_cube Scale_cube
+'SAM classifier preserves labels under independent spectral gain' assert_equal (,ScaleLabels); 0 1 _1
 suite_end ''
