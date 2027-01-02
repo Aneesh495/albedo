@@ -69,4 +69,14 @@ Sid_self=: VecA albedo_similarity_spectral_information_divergence VecA
 Sid_diff=: VecA albedo_similarity_spectral_information_divergence (4 $ 1.0)
 'SID between different distributions is positive' assert_true (Sid_diff > 0.0)
 
+NB. Independently known 60-degree angle and orthogonal/parallel axes.
+NB. Scale each spectrum separately, including physical near-dark pixels.
+Tiny_spec=: 1e_150 0
+Angle_spec=: 0.5 0.8660254037844386
+'Small-amplitude SAM preserves the 60 degree angle' assert_near (Tiny_spec albedo_similarity_spectral_angle (1e_150 * Angle_spec)); 1.0471975511965976; 1e_12
+'Huge-amplitude SAM preserves the 60 degree angle' assert_near ((1e200 * 1 0) albedo_similarity_spectral_angle (1e200 * Angle_spec)); 1.0471975511965976; 1e_12
+'Independent gain scales preserve the angle' assert_near (Tiny_spec albedo_similarity_spectral_angle (1e200 * Angle_spec)); 1.0471975511965976; 1e_12
+'Zero spectrum retains defined orthogonal convention' assert_near ((0 0) albedo_similarity_spectral_angle Tiny_spec); 1.5707963267948966; 1e_12
+Seam_cube=: 2 1 3 $ 1e_150 0 5e199 0 1e200 8.660254037844386e199
+'Batch SAM independently normalizes three pixels' assert_near (, Tiny_spec albedo_similarity_sam_cube Seam_cube); 0 1.5707963267948966 1.0471975511965976; 1e_7
 suite_end ''
